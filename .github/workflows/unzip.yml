@@ -1,0 +1,31 @@
+name: Unzip photos
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract real photos
+        run: |
+          python3 - <<'PY'
+          import zipfile, os, json, shutil
+          os.makedirs('assets/real', exist_ok=True)
+          z=zipfile.ZipFile('ada_website_original_material.zip')
+          for n in z.namelist():
+              if n.lower().endswith(('.jpg','.jpeg','.png','.webp')):
+                  data=z.read(n)
+                  base=os.path.basename(n)
+                  open(os.path.join('assets/real',base),'wb').write(data)
+          json.dump(sorted(os.listdir('assets/real')), open('photos.json','w'))
+          print(open('photos.json').read())
+          PY
+      - name: Commit photos
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add assets/real photos.json
+          git diff --cached --quiet || git commit -m 'Add original ADA photos'
+          git push
